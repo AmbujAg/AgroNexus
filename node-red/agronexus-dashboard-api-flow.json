@@ -1,0 +1,681 @@
+[
+    {
+        "id": "d5e6f70101010101",
+        "type": "tab",
+        "label": "AgroNexus Dashboard API",
+        "disabled": false,
+        "info": "Farm dashboard, reading history, and farm registration APIs.",
+        "env": []
+    },
+    {
+        "id": "d5e6f70101010102",
+        "type": "mongodb4-client",
+        "name": "AgroNexus Dashboard MongoDB",
+        "protocol": "mongodb",
+        "hostname": "localhost",
+        "port": "27017",
+        "dbName": "agronexus",
+        "appName": "AgroNexus Dashboard API",
+        "authSource": "",
+        "authMechanism": "DEFAULT",
+        "tls": false,
+        "tlsCAFile": "",
+        "tlsCertificateKeyFile": "",
+        "tlsInsecure": false,
+        "connectTimeoutMS": "30000",
+        "socketTimeoutMS": "0",
+        "minPoolSize": "0",
+        "maxPoolSize": "100",
+        "maxIdleTimeMS": "0",
+        "uri": "mongodb://localhost:27017",
+        "advanced": "{}",
+        "uriTabActive": "tab-uri-simple"
+    },
+    {
+        "id": "d5e6f70101010103",
+        "type": "http in",
+        "z": "d5e6f70101010101",
+        "name": "GET Farm Dashboard",
+        "url": "/api/farms/dashboard",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 180,
+        "wires": [
+            [
+                "d5e6f70101010104"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010104",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Start Farm Query",
+        "func": "msg.payload = {};\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 180,
+        "wires": [
+            [
+                "d5e6f70101010105"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010105",
+        "type": "mongodb4",
+        "z": "d5e6f70101010101",
+        "clientNode": "d5e6f70101010102",
+        "mode": "collection",
+        "collection": "farms",
+        "operation": "find",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Find Farms",
+        "x": 640,
+        "y": 180,
+        "wires": [
+            [
+                "d5e6f70101010106"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010106",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Prepare Reading Query",
+        "func": "msg.farms = Array.isArray(msg.payload) ? msg.payload : [];\nmsg.payload = {};\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 880,
+        "y": 180,
+        "wires": [
+            [
+                "d5e6f70101010107"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010107",
+        "type": "mongodb4",
+        "z": "d5e6f70101010101",
+        "clientNode": "d5e6f70101010102",
+        "mode": "collection",
+        "collection": "farm_readings",
+        "operation": "find",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Find Farm Readings",
+        "x": 1110,
+        "y": 180,
+        "wires": [
+            [
+                "d5e6f70101010108"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010108",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Build Dashboard Response",
+        "func": "const readings = Array.isArray(msg.payload) ? msg.payload : [];\nconst latestByFarm = new Map();\nfor (const reading of readings) {\n    if (!reading || !reading.locationId) continue;\n    const prior = latestByFarm.get(reading.locationId);\n    const time = String(reading.observedAt || \"\");\n    const priorTime = prior ? String(prior.observedAt || \"\") : \"\";\n    if (!prior || time > priorTime || (time === priorTime && String(reading._id) > String(prior._id))) {\n        latestByFarm.set(reading.locationId, reading);\n    }\n}\nconst farms = Array.isArray(msg.farms) ? msg.farms : [];\nmsg.payload = {\n    source: \"Open-Meteo model-derived estimates\",\n    generatedAt: new Date().toISOString(),\n    farms: farms.map(farm => {\n        const latest = latestByFarm.get(farm._id) || null;\n        return {\n            id: farm._id,\n            name: farm.name || null,\n            coordinates: farm.coordinates || null,\n            profile: farm.profile || null,\n            latestReading: latest\n        };\n    })\n};\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.statusCode = 200;\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1350,
+        "y": 180,
+        "wires": [
+            [
+                "d5e6f70101010109"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010109",
+        "type": "http response",
+        "z": "d5e6f70101010101",
+        "name": "Return Dashboard JSON",
+        "statusCode": "",
+        "headers": {},
+        "x": 1580,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "d5e6f70101010110",
+        "type": "http in",
+        "z": "d5e6f70101010101",
+        "name": "GET Farm Reading History",
+        "url": "/api/farms/:id/history",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 400,
+        "wires": [
+            [
+                "d5e6f70101010111"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010111",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Build History Query",
+        "func": "const params = msg.req && msg.req.params ? msg.req.params : {};\nconst queryParams = msg.req && msg.req.query ? msg.req.query : {};\nconst farmId = String(params.id || \"\").trim();\nif (!farmId) {\n    msg.statusCode = 400;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { error: \"Farm ID is required in the route.\" };\n    return [null, msg];\n}\nconst query = { locationId: farmId };\nif (queryParams.from || queryParams.to) {\n    query.observedAt = {};\n    if (queryParams.from) query.observedAt.$gte = String(queryParams.from);\n    if (queryParams.to) query.observedAt.$lte = String(queryParams.to);\n}\nmsg.historyRequest = { farmId, from: queryParams.from || null, to: queryParams.to || null };\nmsg.payload = query;\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 400,
+        "wires": [
+            [
+                "d5e6f70101010112"
+            ],
+            [
+                "d5e6f70101010114"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010112",
+        "type": "mongodb4",
+        "z": "d5e6f70101010101",
+        "clientNode": "d5e6f70101010102",
+        "mode": "collection",
+        "collection": "farm_readings",
+        "operation": "find",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Find History for Farm",
+        "x": 680,
+        "y": 400,
+        "wires": [
+            [
+                "d5e6f70101010113"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010113",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Format History Response",
+        "func": "const readings = Array.isArray(msg.payload) ? msg.payload : [];\nreadings.sort((a, b) => {\n    const byTime = String(a.observedAt || \"\").localeCompare(String(b.observedAt || \"\"));\n    return byTime || String(a._id || \"\").localeCompare(String(b._id || \"\"));\n});\nmsg.payload = {\n    farmId: msg.historyRequest.farmId,\n    from: msg.historyRequest.from,\n    to: msg.historyRequest.to,\n    dataSource: \"Open-Meteo model-derived estimates\",\n    readings\n};\nmsg.statusCode = 200;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 940,
+        "y": 400,
+        "wires": [
+            [
+                "d5e6f70101010114"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010114",
+        "type": "http response",
+        "z": "d5e6f70101010101",
+        "name": "Return History JSON",
+        "statusCode": "",
+        "headers": {},
+        "x": 1190,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "d5e6f70101010120",
+        "type": "http in",
+        "z": "d5e6f70101010101",
+        "name": "POST Register Farm",
+        "url": "/api/farms",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 170,
+        "y": 620,
+        "wires": [
+            [
+                "d5e6f70101010121"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010121",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Validate Farm Input",
+        "func": "const body = msg.payload && typeof msg.payload === \"object\" ? msg.payload : {};\nconst id = String(body.id || \"\").trim();\nconst name = String(body.name || \"\").trim();\nconst latitude = Number(body.latitude);\nconst longitude = Number(body.longitude);\nconst crop = String(body.crop || \"\").trim();\nconst growthStage = String(body.growthStage || \"\").trim();\nconst soilType = String(body.soilType || \"\").trim();\nconst cropStages = {\n    wheat: [\"establishment\", \"crown_root_initiation\", \"tillering\", \"shooting\", \"earing\", \"grain_filling\"],\n    maize: [\"establishment\", \"vegetative\", \"tasseling\", \"silking\", \"grain_filling\"],\n    rice: [\"establishment\", \"tillering\", \"primordial_development\", \"heading\", \"flowering\", \"grain_filling\"]\n};\nconst soilTypes = [\"sand\", \"sandy_loam\", \"loam\", \"clay_loam\", \"clay\"];\nlet error = \"\";\nif (!/^[A-Za-z0-9_-]{2,50}$/.test(id)) error = \"Farm ID must be 2-50 letters, numbers, underscores, or hyphens.\";\nelse if (!name || name.length > 100) error = \"Farm name is required and must be 100 characters or fewer.\";\nelse if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) error = \"Latitude must be between -90 and 90.\";\nelse if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) error = \"Longitude must be between -180 and 180.\";\nelse if (!cropStages[crop] || !cropStages[crop].includes(growthStage) || !soilTypes.includes(soilType)) error = \"Choose a supported crop, matching growth stage, and soil type.\";\nif (error) {\n    msg.statusCode = 400;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { error };\n    return [null, msg];\n}\nmsg.payload = {\n    _id: id,\n    name,\n    coordinates: { latitude, longitude },\n    profile: { crop, growthStage, soilType }\n};\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 620,
+        "wires": [
+            [
+                "d5e6f70101010122"
+            ],
+            [
+                "d5e6f70101010126"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010122",
+        "type": "mongodb4",
+        "z": "d5e6f70101010101",
+        "clientNode": "d5e6f70101010102",
+        "mode": "collection",
+        "collection": "farms",
+        "operation": "insertOne",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Insert Farm",
+        "x": 680,
+        "y": 590,
+        "wires": [
+            [
+                "d5e6f70101010123"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010123",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Farm Created Response",
+        "func": "const result = msg.payload || {};\nmsg.statusCode = 201;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = { created: true, farmId: result.insertedId || null };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 590,
+        "wires": [
+            [
+                "d5e6f70101010126"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010124",
+        "type": "catch",
+        "z": "d5e6f70101010101",
+        "name": "Handle Farm Insert Error",
+        "scope": [
+            "d5e6f70101010122"
+        ],
+        "uncaught": false,
+        "x": 670,
+        "y": 700,
+        "wires": [
+            [
+                "d5e6f70101010125"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010125",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Format Farm Insert Error",
+        "func": "const err = msg.error || {};\nconst duplicate = err.code === 11000 || /duplicate key/i.test(err.message || \"\");\nmsg.statusCode = duplicate ? 409 : 500;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = { error: duplicate ? \"That farm ID is already registered.\" : \"Farm could not be saved.\" };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 700,
+        "wires": [
+            [
+                "d5e6f70101010126"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010126",
+        "type": "http response",
+        "z": "d5e6f70101010101",
+        "name": "Return Farm Result",
+        "statusCode": "",
+        "headers": {},
+        "x": 1160,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "d5e6f70101010130",
+        "type": "http in",
+        "z": "d5e6f70101010101",
+        "name": "PUT Farm Profile",
+        "url": "/api/farms/:id/profile",
+        "method": "put",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 850,
+        "wires": [
+            [
+                "d5e6f70101010131"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010131",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Validate Farm Profile",
+        "func": "const params = msg.req && msg.req.params ? msg.req.params : {};\nconst body = msg.payload && typeof msg.payload === \"object\" ? msg.payload : {};\nconst farmId = String(params.id || \"\").trim();\nconst crop = String(body.crop || \"\").trim();\nconst growthStage = String(body.growthStage || \"\").trim();\nconst soilType = String(body.soilType || \"\").trim();\nconst cropStages = {\n    wheat: [\"establishment\", \"crown_root_initiation\", \"tillering\", \"shooting\", \"earing\", \"grain_filling\"],\n    maize: [\"establishment\", \"vegetative\", \"tasseling\", \"silking\", \"grain_filling\"],\n    rice: [\"establishment\", \"tillering\", \"primordial_development\", \"heading\", \"flowering\", \"grain_filling\"]\n};\nconst soilTypes = [\"sand\", \"sandy_loam\", \"loam\", \"clay_loam\", \"clay\"];\nlet error = \"\";\nif (!farmId) error = \"Farm ID is required in the route.\";\nelse if (!cropStages[crop] || !cropStages[crop].includes(growthStage) || !soilTypes.includes(soilType)) error = \"Choose a supported crop, matching growth stage, and soil type.\";\nif (error) {\n    msg.statusCode = 400;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { error };\n    return [null, msg];\n}\nmsg.profileUpdate = { farmId, profile: { crop, growthStage, soilType } };\nmsg.payload = [{ _id: farmId }, { $set: { profile: msg.profileUpdate.profile } }];\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 850,
+        "wires": [
+            [
+                "d5e6f70101010132"
+            ],
+            [
+                "d5e6f70101010134"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010132",
+        "type": "mongodb4",
+        "z": "d5e6f70101010101",
+        "clientNode": "d5e6f70101010102",
+        "mode": "collection",
+        "collection": "farms",
+        "operation": "updateOne",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Save Farm Profile",
+        "x": 700,
+        "y": 830,
+        "wires": [
+            [
+                "d5e6f70101010133"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010133",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Format Profile Response",
+        "func": "const result = msg.payload || {};\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nif (!result.matchedCount) {\n    msg.statusCode = 404;\n    msg.payload = { error: \"Farm was not found.\" };\n    return msg;\n}\nmsg.statusCode = 200;\nmsg.payload = { updated: true, farmId: msg.profileUpdate.farmId, profile: msg.profileUpdate.profile };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 960,
+        "y": 830,
+        "wires": [
+            [
+                "d5e6f70101010134"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010135",
+        "type": "catch",
+        "z": "d5e6f70101010101",
+        "name": "Handle Profile Update Error",
+        "scope": [
+            "d5e6f70101010132"
+        ],
+        "uncaught": false,
+        "x": 710,
+        "y": 950,
+        "wires": [
+            [
+                "d5e6f70101010136"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010136",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Format Profile Update Error",
+        "func": "msg.statusCode = 500;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = { error: \"Farm profile could not be saved.\" };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 970,
+        "y": 950,
+        "wires": [
+            [
+                "d5e6f70101010134"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010134",
+        "type": "http response",
+        "z": "d5e6f70101010101",
+        "name": "Return Profile Result",
+        "statusCode": "",
+        "headers": {},
+        "x": 1210,
+        "y": 890,
+        "wires": []
+    },
+    {
+        "id": "d5e6f70101010137",
+        "type": "http in",
+        "z": "d5e6f70101010101",
+        "name": "DELETE Farm",
+        "url": "/api/farms/:id",
+        "method": "delete",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 1100,
+        "wires": [
+            [
+                "d5e6f70101010138"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010138",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Validate Farm Delete",
+        "func": "const params = msg.req && msg.req.params ? msg.req.params : {};\nconst farmId = String(params.id || \"\").trim();\nif (!/^[A-Za-z0-9_-]{2,50}$/.test(farmId)) {\n    msg.statusCode = 400;\n    msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\n    msg.payload = { error: \"A valid farm ID is required.\" };\n    return [null, msg];\n}\nmsg.farmDeletionId = farmId;\nmsg.payload = [{ _id: farmId }];\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 440,
+        "y": 1100,
+        "wires": [
+            [
+                "d5e6f70101010139"
+            ],
+            [
+                "d5e6f70101010143"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010139",
+        "type": "mongodb4",
+        "z": "d5e6f70101010101",
+        "clientNode": "d5e6f70101010102",
+        "mode": "collection",
+        "collection": "farms",
+        "operation": "deleteOne",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Delete Farm Record",
+        "x": 700,
+        "y": 1080,
+        "wires": [
+            [
+                "d5e6f70101010140"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010140",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Check Farm Delete",
+        "func": "const result = msg.payload || {};\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nif (!result.deletedCount) {\n    msg.statusCode = 404;\n    msg.payload = { error: \"Farm was not found.\" };\n    return [msg, null];\n}\nmsg.farmRecordDeleted = true;\nmsg.payload = [{ locationId: msg.farmDeletionId }];\nreturn [null, msg];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 950,
+        "y": 1080,
+        "wires": [
+            [
+                "d5e6f70101010143"
+            ],
+            [
+                "d5e6f70101010141"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010141",
+        "type": "mongodb4",
+        "z": "d5e6f70101010101",
+        "clientNode": "d5e6f70101010102",
+        "mode": "collection",
+        "collection": "farm_readings",
+        "operation": "deleteMany",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Delete Farm Readings",
+        "x": 1190,
+        "y": 1080,
+        "wires": [
+            [
+                "d5e6f70101010142"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010142",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Format Farm Delete Result",
+        "func": "const result = msg.payload || {};\nmsg.statusCode = 200;\nmsg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nmsg.payload = { deleted: true, farmId: msg.farmDeletionId, deletedReadings: Number(result.deletedCount) || 0 };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1440,
+        "y": 1080,
+        "wires": [
+            [
+                "d5e6f70101010143"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010143",
+        "type": "http response",
+        "z": "d5e6f70101010101",
+        "name": "Return Farm Delete Result",
+        "statusCode": "",
+        "headers": {},
+        "x": 1680,
+        "y": 1140,
+        "wires": []
+    },
+    {
+        "id": "d5e6f70101010144",
+        "type": "catch",
+        "z": "d5e6f70101010101",
+        "name": "Handle Farm Delete Error",
+        "scope": [
+            "d5e6f70101010139",
+            "d5e6f70101010141"
+        ],
+        "uncaught": false,
+        "x": 950,
+        "y": 1220,
+        "wires": [
+            [
+                "d5e6f70101010145"
+            ]
+        ]
+    },
+    {
+        "id": "d5e6f70101010145",
+        "type": "function",
+        "z": "d5e6f70101010101",
+        "name": "Format Farm Delete Error",
+        "func": "msg.headers = { \"Content-Type\": \"application/json; charset=utf-8\" };\nif (msg.farmRecordDeleted) {\n    msg.statusCode = 200;\n    msg.payload = { deleted: true, farmId: msg.farmDeletionId, deletedReadings: null, warning: \"Farm was deleted, but its reading history could not be removed.\" };\n} else {\n    msg.statusCode = 500;\n    msg.payload = { error: \"Farm could not be deleted.\" };\n}\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1200,
+        "y": 1220,
+        "wires": [
+            [
+                "d5e6f70101010143"
+            ]
+        ]
+    }
+]

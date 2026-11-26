@@ -1,0 +1,179 @@
+[
+    {
+        "id": "a2b3c4d5e6f70101",
+        "type": "tab",
+        "label": "AgroNexus Farm Readings",
+        "disabled": false,
+        "info": "Fetch model-derived Open-Meteo estimates for every registered farm and store readings.",
+        "env": []
+    },
+    {
+        "id": "a2b3c4d5e6f70102",
+        "type": "inject",
+        "z": "a2b3c4d5e6f70101",
+        "name": "Fetch All Farms Hourly",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "3600",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{}",
+        "payloadType": "json",
+        "x": 160,
+        "y": 140,
+        "wires": [
+            [
+                "a2b3c4d5e6f70111"
+            ]
+        ]
+    },
+    {
+        "id": "a2b3c4d5e6f70111",
+        "type": "mongodb4",
+        "z": "a2b3c4d5e6f70101",
+        "clientNode": "a2b3c4d5e6f70108",
+        "mode": "collection",
+        "collection": "farms",
+        "operation": "find",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Find Registered Farms",
+        "x": 390,
+        "y": 140,
+        "wires": [
+            [
+                "a2b3c4d5e6f70112"
+            ]
+        ]
+    },
+    {
+        "id": "a2b3c4d5e6f70103",
+        "type": "function",
+        "z": "a2b3c4d5e6f70101",
+        "name": "Build Open-Meteo URL",
+        "func": "const farm = msg.farm;\nif (!farm || !farm.coordinates) {\n    node.error(\"Farm or coordinates are missing\", msg);\n    return null;\n}\nconst latitude = Number(farm.coordinates.latitude);\nconst longitude = Number(farm.coordinates.longitude);\nif (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {\n    node.error(\"Registered farm coordinates are invalid\", msg);\n    return null;\n}\nconst variables = [\n    \"temperature_2m\", \"relative_humidity_2m\", \"precipitation\",\n    \"soil_temperature_0cm\", \"soil_moisture_0_to_1cm\",\n    \"soil_moisture_1_to_3cm\", \"et0_fao_evapotranspiration\", \"wind_speed_10m\"\n].join(\",\");\nmsg.url = \"https://api.open-meteo.com/v1/forecast\"\n    + \"?latitude=\" + encodeURIComponent(latitude)\n    + \"&longitude=\" + encodeURIComponent(longitude)\n    + \"&current=\" + variables + \"&forecast_days=1\";\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 140,
+        "wires": [
+            [
+                "a2b3c4d5e6f70104"
+            ]
+        ]
+    },
+    {
+        "id": "a2b3c4d5e6f70104",
+        "type": "http request",
+        "z": "a2b3c4d5e6f70101",
+        "name": "GET Open-Meteo",
+        "method": "GET",
+        "ret": "obj",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "insecureHTTPParser": false,
+        "authType": "",
+        "senderr": false,
+        "headers": [],
+        "x": 660,
+        "y": 140,
+        "wires": [
+            [
+                "a2b3c4d5e6f70106"
+            ]
+        ]
+    },
+    {
+        "id": "a2b3c4d5e6f70106",
+        "type": "function",
+        "z": "a2b3c4d5e6f70101",
+        "name": "Format Farm Reading",
+        "func": "const data = msg.payload;\nif (!data || !data.current || !data.current_units) {\n    node.error(\"Open-Meteo response is missing current data or units\", msg);\n    return null;\n}\nconst current = data.current;\nconst units = data.current_units;\nmsg.payload = {\n    locationId: msg.farm._id,\n    farmName: msg.farm.name,\n    source: \"Open-Meteo\",\n    coordinates: msg.farm.coordinates,\n    observedAt: current.time,\n    timezone: data.timezone,\n    measurements: {\n        temperature: { value: current.temperature_2m, unit: units.temperature_2m },\n        humidity: { value: current.relative_humidity_2m, unit: units.relative_humidity_2m },\n        rainfall: { value: current.precipitation, unit: units.precipitation },\n        soilTemperature: { value: current.soil_temperature_0cm, unit: units.soil_temperature_0cm },\n        soilMoisture0To1cm: { value: current.soil_moisture_0_to_1cm, unit: units.soil_moisture_0_to_1cm },\n        soilMoisture1To3cm: { value: current.soil_moisture_1_to_3cm, unit: units.soil_moisture_1_to_3cm },\n        evapotranspiration: { value: current.et0_fao_evapotranspiration, unit: units.et0_fao_evapotranspiration },\n        windSpeed: { value: current.wind_speed_10m, unit: units.wind_speed_10m }\n    }\n};\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 900,
+        "y": 180,
+        "wires": [
+            [
+                "a2b3c4d5e6f70109"
+            ]
+        ]
+    },
+    {
+        "id": "a2b3c4d5e6f70108",
+        "type": "mongodb4-client",
+        "name": "AgroNexus Local MongoDB",
+        "protocol": "mongodb",
+        "hostname": "localhost",
+        "port": "27017",
+        "dbName": "agronexus",
+        "appName": "AgroNexus",
+        "authSource": "",
+        "authMechanism": "DEFAULT",
+        "tls": false,
+        "tlsCAFile": "",
+        "tlsCertificateKeyFile": "",
+        "tlsInsecure": false,
+        "connectTimeoutMS": "30000",
+        "socketTimeoutMS": "0",
+        "minPoolSize": "0",
+        "maxPoolSize": "100",
+        "maxIdleTimeMS": "0",
+        "uri": "mongodb://localhost:27017",
+        "advanced": "{}",
+        "uriTabActive": "tab-uri-simple"
+    },
+    {
+        "id": "a2b3c4d5e6f70109",
+        "type": "mongodb4",
+        "z": "a2b3c4d5e6f70101",
+        "clientNode": "a2b3c4d5e6f70108",
+        "mode": "collection",
+        "collection": "farm_readings",
+        "operation": "insertOne",
+        "output": "toArray",
+        "maxTimeMS": "0",
+        "handleDocId": false,
+        "name": "Save Farm Reading",
+        "x": 1160,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "a2b3c4d5e6f70112",
+        "type": "function",
+        "z": "a2b3c4d5e6f70101",
+        "name": "Create Request per Farm",
+        "func": "const farms = Array.isArray(msg.payload) ? msg.payload : [];\nfor (const farm of farms) {\n    if (!farm || !farm._id || !farm.coordinates) continue;\n    const next = RED.util.cloneMessage(msg);\n    next.farm = farm;\n    node.send(next);\n}\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 140,
+        "wires": [
+            [
+                "a2b3c4d5e6f70103"
+            ]
+        ]
+    }
+]

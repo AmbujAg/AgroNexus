@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AgroNexus farm monitoring dashboard">
+  <title>AgroNexus | Farm Dashboard</title>
+  <link rel="stylesheet" href="/agronexus/dashboard.css">
+  <script src="/agronexus/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/agronexus" aria-label="AgroNexus home">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <span>AgroNexus</span>
+    </a>
+    <div class="header-actions">
+      <span class="live-label"><span class="live-dot"></span>Model estimates</span>
+      <button id="refresh-button" class="button button-light" type="button">Refresh</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">FARM MONITORING</p>
+        <h1>Farm overview</h1>
+        <p class="subtitle">Farm conditions, crop profiles, history, and moisture-trend field checks.</p>
+      </div>
+      <p id="updated-at" class="updated-at">Waiting for data…</p>
+    </section>
+
+    <aside class="notice" role="note">
+      <strong>Estimated data</strong>
+      <span>Weather and soil values are model-derived estimates from Open-Meteo, not physical sensor readings. Crop and stage results are field-check guidance, not irrigation prescriptions.</span>
+    </aside>
+
+    <section id="summary" class="summary-grid" aria-label="Farm summary"></section>
+    <section class="farms-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">REGISTERED LOCATIONS</p>
+          <h2>Farm conditions</h2>
+        </div>
+        <span id="farm-count" class="count-pill">— farms</span>
+      </div>
+      <div id="message" class="message" role="status">Loading farm data…</div>
+      <section class="farm-browser" aria-label="Choose a farm">
+        <label class="farm-search-label" for="farm-search">Search farms</label>
+        <input id="farm-search" class="farm-search" type="search" placeholder="Search by farm name or ID" autocomplete="off">
+        <div class="farm-table-scroll" tabindex="0" aria-label="Scrollable registered farm list">
+          <table class="farm-table">
+            <thead><tr><th scope="col">Farm</th><th scope="col">Farm ID</th><th scope="col">Latest reading</th><th scope="col">Action</th></tr></thead>
+            <tbody id="farm-picker"></tbody>
+          </table>
+        </div>
+      </section>
+      <div id="farm-grid" class="farm-grid"></div>
+    </section>
+    <section class="register-section" aria-labelledby="register-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">FARM MANAGEMENT</p>
+          <h2 id="register-heading">Register a farm</h2>
+          <p class="section-note">Register one farm per submission. Add another farm separately if needed.</p>
+        </div>
+      </div>
+      <form id="farm-form" class="farm-form">
+        <label>Farm ID<input name="id" required minlength="2" maxlength="50" pattern="[A-Za-z0-9_-]+" placeholder="e.g. FARM-03"></label>
+        <label>Farm name<input name="name" required maxlength="100" placeholder="e.g. North Field"></label>
+        <label>Latitude<input name="latitude" type="number" required min="-90" max="90" step="any" placeholder="26.4499"></label>
+        <label>Longitude<input name="longitude" type="number" required min="-180" max="180" step="any" placeholder="80.3319"></label>
+        <label>Crop<select name="crop" id="crop-select" required></select></label>
+        <label>Growth stage<select name="growthStage" id="stage-select" required></select></label>
+        <label>Soil type<select name="soilType" required></select></label>
+        <button class="button button-primary" type="submit">Add farm</button>
+        <p id="farm-form-message" class="form-message" role="status"></p>
+      </form>
+    </section>
+    <footer>AgroNexus · Model-derived estimates and trend checks are decision support, not precise irrigation prescriptions.</footer>
+  </main>
+</body>
+</html>

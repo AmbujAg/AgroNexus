@@ -1,0 +1,214 @@
+[
+    {
+        "id": "e6f7010101010101",
+        "type": "tab",
+        "label": "AgroNexus Dashboard UI",
+        "disabled": false,
+        "info": "Serves the plain HTML/CSS/JavaScript dashboard from the project frontend folder.",
+        "env": []
+    },
+    {
+        "id": "e6f7010101010201",
+        "type": "http in",
+        "z": "e6f7010101010101",
+        "name": "GET /agronexus",
+        "url": "/agronexus",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 180,
+        "wires": [
+            [
+                "e6f7010101010202"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010202",
+        "type": "function",
+        "z": "e6f7010101010101",
+        "name": "Set content type",
+        "func": "msg.headers = { \"Content-Type\": \"text/html; charset=utf-8\" };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 180,
+        "wires": [
+            [
+                "e6f7010101010203"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010203",
+        "type": "file in",
+        "z": "e6f7010101010101",
+        "name": "Read index.html",
+        "filename": "C:\\Users\\ambuj\\Desktop\\project_iot\\AgroNexus\\frontend\\index.html",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 650,
+        "y": 180,
+        "wires": [
+            [
+                "e6f7010101010204"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010204",
+        "type": "http response",
+        "z": "e6f7010101010101",
+        "name": "Return file",
+        "statusCode": "",
+        "headers": {},
+        "x": 870,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "e6f7010101010301",
+        "type": "http in",
+        "z": "e6f7010101010101",
+        "name": "GET /agronexus/dashboard.css",
+        "url": "/agronexus/dashboard.css",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 320,
+        "wires": [
+            [
+                "e6f7010101010302"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010302",
+        "type": "function",
+        "z": "e6f7010101010101",
+        "name": "Set content type",
+        "func": "msg.headers = { \"Content-Type\": \"text/css; charset=utf-8\" };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 320,
+        "wires": [
+            [
+                "e6f7010101010303"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010303",
+        "type": "file in",
+        "z": "e6f7010101010101",
+        "name": "Read dashboard.css",
+        "filename": "C:\\Users\\ambuj\\Desktop\\project_iot\\AgroNexus\\frontend\\dashboard.css",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 650,
+        "y": 320,
+        "wires": [
+            [
+                "e6f7010101010304"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010304",
+        "type": "http response",
+        "z": "e6f7010101010101",
+        "name": "Return file",
+        "statusCode": "",
+        "headers": {},
+        "x": 870,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "e6f7010101010401",
+        "type": "http in",
+        "z": "e6f7010101010101",
+        "name": "GET /agronexus/dashboard.js",
+        "url": "/agronexus/dashboard.js",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "x": 180,
+        "y": 460,
+        "wires": [
+            [
+                "e6f7010101010402"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010402",
+        "type": "function",
+        "z": "e6f7010101010101",
+        "name": "Set content type",
+        "func": "msg.headers = { \"Content-Type\": \"application/javascript; charset=utf-8\" };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 460,
+        "wires": [
+            [
+                "e6f7010101010403"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010403",
+        "type": "file in",
+        "z": "e6f7010101010101",
+        "name": "Read app.js",
+        "filename": "C:\\Users\\ambuj\\Desktop\\project_iot\\AgroNexus\\frontend\\app.js",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 650,
+        "y": 460,
+        "wires": [
+            [
+                "e6f7010101010404"
+            ]
+        ]
+    },
+    {
+        "id": "e6f7010101010404",
+        "type": "http response",
+        "z": "e6f7010101010101",
+        "name": "Return file",
+        "statusCode": "",
+        "headers": {},
+        "x": 870,
+        "y": 460,
+        "wires": []
+    }
+]
